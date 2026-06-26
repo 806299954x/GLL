@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>葉の棚</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell" id="appShell">
+      <aside class="sidebar">
+        <button class="brand" id="brandButton" type="button" title="编辑档案馆">
+          <div class="brand-mark" id="brandMark">葉</div>
+          <div class="brand-copy">
+            <h1 id="brandName">葉の棚</h1>
+            <p id="brandSubtitle">Private Visual Novel Archive</p>
+          </div>
+        </button>
+
+        <button class="collapse-button" id="collapseButton" type="button" title="折叠侧栏">
+          <span>☰</span>
+          <b>折叠侧栏</b>
+        </button>
+
+        <button class="add-button" id="addGameButton" type="button">添加作品</button>
+        <button class="import-button" id="batchImportButton" type="button">批量导入目录</button>
+
+        <div class="nav-scroll">
+          <nav class="nav-section" id="mainNav"></nav>
+          <div class="nav-group">
+            <h2>游玩状态</h2>
+            <div id="progressNav"></div>
+          </div>
+          <div class="nav-group">
+            <h2>会社</h2>
+            <div id="companyNav"></div>
+          </div>
+          <div class="nav-group">
+            <h2>个人目录</h2>
+            <div id="collectionNav"></div>
+          </div>
+          <div class="nav-group">
+            <h2>是否有妹</h2>
+            <div id="sisterNav"></div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="library">
+        <header class="topbar">
+          <div>
+            <h2 id="viewTitle">全部作品</h2>
+            <p id="librarySummary">0 部作品 · 0 小时游玩时长</p>
+          </div>
+          <div class="toolbar-controls">
+            <label class="search-box">
+              <span>搜索</span>
+              <input id="searchInput" type="search" placeholder="搜索作品、公司、角色、声优、原画..." />
+            </label>
+            <button class="profile-button" id="profileButton" type="button" title="编辑档案馆"></button>
+          </div>
+        </header>
+
+        <section class="hero-section" id="heroSection"></section>
+
+        <section class="content-section">
+          <div class="section-head">
+            <h3>最近游玩</h3>
+            <button type="button" data-filter-shortcut="recent">回到全部 ›</button>
+          </div>
+          <div class="recent-row" id="recentRow"></div>
+        </section>
+
+        <section class="content-section">
+          <div class="section-head">
+            <h3>全部作品</h3>
+            <div class="library-actions">
+              <button class="ghost" type="button" id="bulkDeleteModeButton">批量管理</button>
+              <div class="bulk-delete-bar" id="bulkDeleteBar" hidden>
+                <span id="bulkDeleteCount">已选 0</span>
+                <button class="ghost" type="button" id="selectVisibleButton">全选当前筛选</button>
+                <button class="ghost" type="button" id="clearBulkSelectionButton">取消全选</button>
+                <button class="ghost danger" type="button" id="confirmBulkDeleteButton">删除所选</button>
+                <button class="ghost" type="button" id="cancelBulkDeleteButton">完成</button>
+              </div>
+            </div>
+          </div>
+          <div id="emptyState" class="empty-state" hidden></div>
+          <div class="bookshelf-surface">
+            <div id="gameGrid" class="game-grid"></div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="detail-panel" id="detailPanel"></aside>
+    </div>
+
+    <dialog class="game-dialog" id="gameDialog">
+      <form method="dialog" id="gameForm">
+        <div class="dialog-header">
+          <div>
+            <p>Work</p>
+            <h2 id="dialogTitle">添加作品</h2>
+          </div>
+          <button class="icon-button" value="cancel" type="button" id="closeDialogButton" aria-label="关闭">×</button>
+        </div>
+
+        <input id="gameId" type="hidden" />
+        <div class="form-grid">
+          <label>
+            作品名
+            <input id="titleInput" required />
+          </label>
+          <label>
+            会社
+            <input id="companyInput" />
+          </label>
+          <label>
+            发行日期 / 年份
+            <input id="releaseDateInput" placeholder="2018-03-30" />
+          </label>
+          <label>
+            游玩状态
+            <select id="progressStatusInput"></select>
+          </label>
+          <label>
+            是否有妹
+            <select id="hasSisterInput">
+              <option value="unknown">未设置</option>
+              <option value="yes">有妹</option>
+              <option value="no">无妹</option>
+            </select>
+          </label>
+          <label>
+            游玩时长（分钟）
+            <input id="playTimeInput" type="number" min="0" step="1" />
+          </label>
+          <label class="wide">
+            个人目录
+            <input id="collectionsInput" placeholder="补完优先, 妹妹系合集" />
+          </label>
+          <label class="wide">
+            原画师
+            <input id="illustratorsInput" placeholder="こぶいち, むりりん" />
+          </label>
+          <label class="wide">
+            Cast / 角色
+            <textarea id="charactersInput" rows="5" placeholder="三司 绫濑 | 遥 そら | 已通关 | G:/avatars/ayase.png&#10;在原 七海 | 雫 小雫 | 未通关"></textarea>
+          </label>
+          <label class="wide path-field">
+            安装目录
+            <input id="installPathInput" />
+            <button type="button" id="pickInstallButton">选择</button>
+          </label>
+          <label class="wide path-field">
+            启动程序
+            <input id="executablePathInput" />
+            <button type="button" id="pickExeButton">选择</button>
+          </label>
+          <label class="wide path-field">
+            作品封面
+            <input id="coverPathInput" />
+            <button type="button" id="pickCoverButton">导入</button>
+          </label>
+          <label class="wide path-field">
+            横幅图
+            <input id="heroImagePathInput" />
+            <button type="button" id="pickHeroButton">导入</button>
+          </label>
+          <label class="wide path-field">
+            详情缩略图
+            <input id="thumbnailPathInput" />
+            <button type="button" id="pickThumbnailButton">导入</button>
+          </label>
+          <label class="checkbox-row">
+            <input id="favoriteInput" type="checkbox" />
+            加入收藏
+          </label>
+        </div>
+
+        <div class="dialog-actions">
+          <button class="ghost danger" type="button" id="deleteGameButton">删除</button>
+          <div>
+            <button class="ghost" type="button" id="cancelDialogButton">取消</button>
+            <button class="primary-action" type="submit">保存</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="preferences-dialog" id="preferencesDialog">
+      <form method="dialog" id="preferencesForm">
+        <div class="dialog-header">
+          <div>
+            <p>Archive</p>
+            <h2>档案馆设置</h2>
+          </div>
+          <button class="icon-button" value="cancel" type="button" id="closePreferencesButton" aria-label="关闭">×</button>
+        </div>
+        <div class="form-grid">
+          <label>
+            书架名
+            <input id="shelfNameInput" placeholder="鸫の棚" />
+          </label>
+          <label>
+            副标题
+            <input id="shelfSubtitleInput" placeholder="Private Visual Novel Archive" />
+          </label>
+          <label class="wide path-field">
+            头像
+            <input id="avatarPathInput" />
+            <button type="button" id="pickAvatarButton">导入</button>
+          </label>
+        </div>
+        <div class="archive-tools">
+          <button class="ghost" type="button" id="openUserDataButton">打开数据目录</button>
+          <button class="ghost" type="button" id="exportArchiveButton">导出档案</button>
+          <button class="ghost" type="button" id="importArchiveButton">导入档案</button>
+        </div>
+        <div class="dialog-actions">
+          <button class="ghost" type="button" id="cancelPreferencesButton">取消</button>
+          <button class="primary-action" type="submit">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="beta-dialog" id="betaDialog">
+      <form method="dialog" id="betaForm">
+        <div class="dialog-header">
+          <div>
+            <p>Beta</p>
+            <h2>Windows x64 便携测试版</h2>
+          </div>
+        </div>
+        <div class="beta-copy">
+          <p>当前为测试版，VNDB 识别和部分功能仍可能有误。</p>
+          <p>本软件不会删除本地游戏文件。</p>
+          <p>Beta 期间产生的收藏数据将在后续版本中自动迁移，并支持导出 <code>.yharchive</code> 备份。</p>
+          <p>建议先用少量游戏目录测试。应用数据保存在系统用户数据目录，不在解压目录内。</p>
+        </div>
+        <div class="dialog-actions">
+          <button class="primary-action" type="submit">我知道了，开始测试</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="context-menu" id="gameContextMenu" hidden></div>
+
+    <dialog class="collection-dialog" id="collectionDialog">
+      <form method="dialog" id="collectionForm">
+        <div class="dialog-header">
+          <div>
+            <p>Shelf</p>
+            <h2>加入个人目录</h2>
+          </div>
+          <button class="icon-button" value="cancel" type="button" id="closeCollectionButton" aria-label="关闭">×</button>
+        </div>
+        <label class="collection-field">
+          目录名
+          <input id="collectionNameInput" placeholder="冬天再玩 / 妹系合集 / 补完优先" />
+        </label>
+        <div class="dialog-actions">
+          <button class="ghost" type="button" id="cancelCollectionButton">取消</button>
+          <button class="primary-action" type="submit">加入</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="import-dialog" id="importDialog">
+      <div class="dialog-header">
+        <div>
+          <p>Import</p>
+          <h2>批量导入目录</h2>
+        </div>
+        <button class="icon-button" type="button" id="closeImportButton" aria-label="关闭">×</button>
+      </div>
+      <div class="import-toolbar">
+        <button class="primary-action" type="button" id="chooseImportRootButton">选择总目录并扫描</button>
+        <button class="ghost" type="button" id="selectImportCandidatesButton">全选</button>
+        <button class="ghost" type="button" id="clearImportCandidatesButton">取消全选</button>
+        <span id="importSummary">尚未扫描</span>
+      </div>
+      <div class="import-list" id="importList"></div>
+      <div class="dialog-actions">
+        <button class="ghost" type="button" id="cancelImportButton">取消</button>
+        <button class="primary-action" type="button" id="confirmImportButton">导入已勾选</button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" hidden></div>
+    <button class="back-to-top" id="backToTopButton" type="button" hidden>↑ 顶部</button>
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>

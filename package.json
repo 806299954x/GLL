@@ -1,0 +1,43 @@
+{
+  "name": "galgame-library-manager",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Windows desktop MVP for managing a local Galgame collection.",
+  "main": "src/main/main.cjs",
+  "type": "module",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "dist:beta": "set CSC_IDENTITY_AUTO_DISCOVERY=false&& electron-builder --win zip --x64",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "local.hanonotana.archive",
+    "productName": "葉の棚 Beta",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "BETA_NOTES.md"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "葉の棚-v${version}-beta-win-x64-portable.${ext}"
+    }
+  }
+}

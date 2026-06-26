@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UI Preview</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0d1218;
+        --bg-soft: #111923;
+        --panel: rgba(20, 30, 42, 0.92);
+        --panel-solid: #172231;
+        --line: rgba(152, 176, 198, 0.14);
+        --line-strong: rgba(152, 176, 198, 0.28);
+        --text: #edf4f7;
+        --muted: #8da1b3;
+        --subtle: #5f7283;
+        --accent: #49b8c7;
+        --accent-deep: #1f6e84;
+        --amber: #e9b44c;
+        --green: #65c18c;
+        --danger: #e16b5d;
+        --shadow: 0 18px 80px rgba(0, 0, 0, 0.42);
+        --radius: 8px;
+        font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-width: 1180px;
+        min-height: 760px;
+        background:
+          radial-gradient(circle at 78% 8%, rgba(73, 184, 199, 0.16), transparent 30%),
+          linear-gradient(135deg, #0b1016 0%, #101722 44%, #0c1118 100%);
+        color: var(--text);
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 248px 1fr;
+        height: 100vh;
+        transition: grid-template-columns 180ms ease;
+      }
+
+      .app.collapsed {
+        grid-template-columns: 76px 1fr;
+      }
+
+      .sidebar {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        padding: 18px 14px;
+        border-right: 1px solid var(--line);
+        background: rgba(9, 14, 20, 0.78);
+        backdrop-filter: blur(18px);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 46px;
+        margin-bottom: 18px;
+      }
+
+      .brand-mark {
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        border: 1px solid rgba(73, 184, 199, 0.38);
+        border-radius: var(--radius);
+        background: linear-gradient(135deg, rgba(73, 184, 199, 0.25), rgba(233, 180, 76, 0.12));
+        color: var(--accent);
+        font-weight: 800;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 17px;
+        letter-spacing: 0;
+      }
+
+      .brand p {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .collapse-button {
+        width: 100%;
+        margin: 0 0 18px;
+        padding: 9px 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: rgba(255, 255, 255, 0.035);
+        color: var(--muted);
+        text-align: left;
+      }
+
+      .nav-scroll {
+        overflow-y: auto;
+        padding-right: 2px;
+      }
+
+      .nav-group {
+        margin-bottom: 20px;
+      }
+
+      .nav-title {
+        margin: 0 0 8px;
+        color: var(--subtle);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .nav-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        min-height: 34px;
+        margin-bottom: 5px;
+        padding: 8px 9px;
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        background: transparent;
+        color: var(--muted);
+        text-align: left;
+      }
+
+      .nav-item:hover,
+      .nav-item.active {
+        border-color: var(--line);
+        background: rgba(73, 184, 199, 0.1);
+        color: var(--text);
+      }
+
+      .nav-item b {
+        color: var(--subtle);
+        font-size: 11px;
+      }
+
+      .app.collapsed .brand-copy,
+      .app.collapsed .collapse-copy,
+      .app.collapsed .nav-title,
+      .app.collapsed .nav-item span,
+      .app.collapsed .nav-item b {
+        display: none;
+      }
+
+      .app.collapsed .sidebar {
+        align-items: center;
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .app.collapsed .collapse-button,
+      .app.collapsed .nav-item {
+        display: grid;
+        place-items: center;
+        width: 44px;
+      }
+
+      .main {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 22px 30px 18px;
+      }
+
+      .topbar h2 {
+        margin: 0;
+        font-size: 25px;
+        letter-spacing: 0;
+      }
+
+      .topbar p {
+        margin: 5px 0 0;
+        color: var(--muted);
+      }
+
+      .search {
+        width: 330px;
+        padding: 11px 13px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: rgba(7, 11, 16, 0.58);
+        color: var(--text);
+        outline: none;
+      }
+
+      .library {
+        overflow-y: auto;
+        padding: 0 30px 32px;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 20px;
+        min-height: 260px;
+        margin-bottom: 24px;
+      }
+
+      .hero-preview {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background:
+          linear-gradient(90deg, rgba(9, 14, 20, 0.96), rgba(9, 14, 20, 0.42)),
+          linear-gradient(135deg, #28455c, #121821 45%, #6b3d45);
+        box-shadow: var(--shadow);
+      }
+
+      .hero-preview::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(120deg, transparent 0 46%, rgba(255, 255, 255, 0.08) 46% 47%, transparent 47%),
+          radial-gradient(circle at 72% 34%, rgba(233, 180, 76, 0.22), transparent 22%);
+      }
+
+      .hero-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        height: 100%;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 24px;
+      }
+
+      .eyebrow {
+        margin: 0 0 6px;
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .hero-content h3 {
+        margin: 0;
+        font-size: 32px;
+        letter-spacing: 0;
+      }
+
+      .hero-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin: 14px 0 18px;
+      }
+
+      .pill {
+        padding: 5px 9px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.045);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .launch {
+        width: 142px;
+        padding: 12px 16px;
+        border: 1px solid rgba(80, 216, 235, 0.4);
+        border-radius: var(--radius);
+        background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+        color: #061016;
+        font-weight: 800;
+      }
+
+      .detail-card {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel);
+        box-shadow: var(--shadow);
+      }
+
+      .detail-card header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .detail-card h3 {
+        margin: 0;
+        font-size: 16px;
+      }
+
+      .info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        padding: 16px 18px 18px;
+      }
+
+      .info-cell span {
+        display: block;
+        color: var(--subtle);
+        font-size: 12px;
+      }
+
+      .info-cell strong {
+        display: block;
+        margin-top: 5px;
+        color: var(--text);
+        font-size: 14px;
+      }
+
+      .cast-list {
+        grid-column: 1 / -1;
+        display: grid;
+        gap: 8px;
+        margin-top: 3px;
+      }
+
+      .cast-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 8px 10px;
+        border-radius: var(--radius);
+        background: rgba(255, 255, 255, 0.035);
+        color: var(--muted);
+      }
+
+      .section-head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        margin: 0 0 12px;
+      }
+
+      .section-head h3 {
+        margin: 0;
+        font-size: 18px;
+      }
+
+      .section-head span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 18px;
+      }
+
+      .game {
+        overflow: hidden;
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        background: transparent;
+        color: var(--text);
+        text-align: left;
+      }
+
+      .game:hover,
+      .game.active {
+        border-color: rgba(73, 184, 199, 0.5);
+        background: rgba(255, 255, 255, 0.04);
+      }
+
+      .cover {
+        position: relative;
+        aspect-ratio: 3 / 4;
+        border-radius: var(--radius);
+        background: linear-gradient(145deg, #2c5069, #151b24 46%, #734757);
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32);
+      }
+
+      .cover.alt-a {
+        background: linear-gradient(145deg, #28483d, #16202a 48%, #75612f);
+      }
+
+      .cover.alt-b {
+        background: linear-gradient(145deg, #35405f, #111923 48%, #6c3840);
+      }
+
+      .cover.alt-c {
+        background: linear-gradient(145deg, #4d374f, #151b24 48%, #2f6b7c);
+      }
+
+      .cover::before {
+        content: "";
+        position: absolute;
+        inset: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: calc(var(--radius) - 2px);
+      }
+
+      .cover .status {
+        position: absolute;
+        left: 9px;
+        top: 9px;
+        padding: 4px 7px;
+        border-radius: 999px;
+        background: rgba(5, 10, 14, 0.72);
+        color: #cdeef3;
+        font-size: 11px;
+      }
+
+      .cover .sis {
+        position: absolute;
+        right: 9px;
+        top: 9px;
+        color: var(--amber);
+        font-size: 14px;
+      }
+
+      .game-info {
+        padding: 10px 4px 3px;
+      }
+
+      .game h4 {
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+
+      .game p {
+        margin: 5px 0 0;
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">栞</div>
+          <div class="brand-copy">
+            <h1>栞の棚</h1>
+            <p>Private Visual Novel Archive</p>
+          </div>
+        </div>
+        <button class="collapse-button" type="button" id="collapseButton">☰ <span class="collapse-copy">折叠侧栏</span></button>
+        <div class="nav-scroll">
+          <section class="nav-group">
+            <h2 class="nav-title">分类</h2>
+            <button class="nav-item active" type="button"><span>全部</span><b>48</b></button>
+            <button class="nav-item" type="button"><span>进行中</span><b>5</b></button>
+            <button class="nav-item" type="button"><span>未进行</span><b>19</b></button>
+            <button class="nav-item" type="button"><span>已完成</span><b>24</b></button>
+          </section>
+          <section class="nav-group">
+            <h2 class="nav-title">会社</h2>
+            <button class="nav-item" type="button"><span>Yuzusoft</span><b>7</b></button>
+            <button class="nav-item" type="button"><span>Key</span><b>5</b></button>
+            <button class="nav-item" type="button"><span>Whirlpool</span><b>4</b></button>
+            <button class="nav-item" type="button"><span>August</span><b>3</b></button>
+          </section>
+          <section class="nav-group">
+            <h2 class="nav-title">个人目录</h2>
+            <button class="nav-item" type="button"><span>补完优先</span><b>8</b></button>
+            <button class="nav-item" type="button"><span>妹妹系合集</span><b>6</b></button>
+            <button class="nav-item" type="button"><span>冬天再玩</span><b>4</b></button>
+          </section>
+          <section class="nav-group">
+            <h2 class="nav-title">是否有妹</h2>
+            <button class="nav-item" type="button"><span>有妹</span><b>16</b></button>
+            <button class="nav-item" type="button"><span>无妹</span><b>21</b></button>
+            <button class="nav-item" type="button"><span>未设置</span><b>11</b></button>
+          </section>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <h2>全部</h2>
+            <p>48 部作品 · 5 部进行中 · 总游玩 312 小时</p>
+          </div>
+          <input class="search" placeholder="搜索标题、会社、角色、声优" />
+        </header>
+
+        <section class="library">
+          <div class="hero">
+            <article class="hero-preview">
+              <div class="hero-content">
+                <p class="eyebrow">正在游玩</p>
+                <h3>RIDDLE JOKER</h3>
+                <div class="hero-meta">
+                  <span class="pill">Yuzusoft</span>
+                  <span class="pill">2018-03-30</span>
+                  <span class="pill">原画：むりりん / こぶいち</span>
+                  <span class="pill">有妹</span>
+                </div>
+                <button class="launch" type="button">启动游戏</button>
+              </div>
+            </article>
+            <article class="detail-card">
+              <header>
+                <h3>条目信息</h3>
+                <span class="pill">24.6 h</span>
+              </header>
+              <div class="info-grid">
+                <div class="info-cell"><span>会社</span><strong>Yuzusoft</strong></div>
+                <div class="info-cell"><span>发行日期</span><strong>2018-03-30</strong></div>
+                <div class="info-cell"><span>原画师</span><strong>むりりん / こぶいち</strong></div>
+                <div class="info-cell"><span>游玩时长</span><strong>24 小时 36 分</strong></div>
+                <div class="cast-list">
+                  <div class="cast-row"><span>三司 あやせ</span><strong>沢澤砂羽</strong></div>
+                  <div class="cast-row"><span>在原 七海</span><strong>くすはらゆい</strong></div>
+                  <div class="cast-row"><span>式部 茉優</span><strong>西園純夏</strong></div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="section-head">
+            <h3>作品库</h3>
+            <span>中等封面密度 · 按最近更新排序</span>
+          </div>
+          <div class="grid">
+            <button class="game active" type="button">
+              <div class="cover"><span class="status">进行中</span><span class="sis">妹</span></div>
+              <div class="game-info"><h4>RIDDLE JOKER</h4><p>Yuzusoft · 2018</p></div>
+            </button>
+            <button class="game" type="button">
+              <div class="cover alt-a"><span class="status">已完成</span></div>
+              <div class="game-info"><h4>Summer Pockets</h4><p>Key · 2018</p></div>
+            </button>
+            <button class="game" type="button">
+              <div class="cover alt-b"><span class="status">未进行</span><span class="sis">妹</span></div>
+              <div class="game-info"><h4>猫忍えくすはーと</h4><p>Whirlpool · 2017</p></div>
+            </button>
+            <button class="game" type="button">
+              <div class="cover alt-c"><span class="status">已完成</span></div>
+              <div class="game-info"><h4>千恋万花</h4><p>Yuzusoft · 2016</p></div>
+            </button>
+            <button class="game" type="button">
+              <div class="cover alt-a"><span class="status">未进行</span></div>
+              <div class="game-info"><h4>月に寄りそう乙女の作法</h4><p>Navel · 2012</p></div>
+            </button>
+            <button class="game" type="button">
+              <div class="cover alt-b"><span class="status">进行中</span></div>
+              <div class="game-info"><h4>白色相簿2</h4><p>Leaf · 2011</p></div>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      document.querySelector("#collapseButton").addEventListener("click", () => {
+        document.querySelector("#app").classList.toggle("collapsed");
+      });
+    </script>
+  </body>
+</html>
