@@ -78,6 +78,41 @@ test("migrateCatalog upgrades legacy catalog shape and normalizes existing games
   assert.equal(migrated.catalog.preferences.hasSeenBetaNotice, false);
 });
 
+test("catalog views tolerate malformed imported records without crashing", () => {
+  const catalog = {
+    ...createEmptyCatalog(),
+    games: [
+      {
+        id: "bad_game",
+        title: ["数组标题"],
+        company: { name: "会社对象" },
+        releaseYear: 2025,
+        status: "未知状态",
+        progressStatus: "weird",
+        personalCollections: "不是数组",
+        illustrators: "也不是数组",
+        characters: { bad: true },
+        updatedAt: 12345,
+        isDeleted: false
+      },
+      {
+        id: "good_game",
+        title: "正常作品",
+        company: "Key",
+        updatedAt: "2026-06-25T12:00:00.000Z",
+        isDeleted: false
+      }
+    ],
+    tags: [{ id: "tag_1", name: { bad: true } }],
+    gameTags: [{ gameId: "bad_game", tagId: "tag_1" }]
+  };
+
+  assert.doesNotThrow(() => filterGames(catalog, { kind: "all" }));
+  assert.doesNotThrow(() => getStats(catalog));
+  assert.doesNotThrow(() => getNavigationGroups(catalog));
+  assert.deepEqual(filterGames(catalog, { search: "正常" }).map((game) => game.id), ["good_game"]);
+});
+
 test("upsertGame stores private shelf metadata, image slots, illustrators, and cast", () => {
   const catalog = createEmptyCatalog();
   const next = upsertGame(catalog, {

@@ -286,7 +286,7 @@ function renderHero() {
         <h3>${escapeHtml(game.title)}</h3>
         <p>${escapeHtml([game.company, sisterLabel(game.hasSister, { hideUnknown: true })].filter(Boolean).join(" · "))}</p>
         <div class="tag-row">
-          ${(game.personalCollections ?? []).slice(0, 4).map((name) => `<span>${escapeHtml(name)}</span>`).join("")}
+          ${arrayOf(game.personalCollections).slice(0, 4).map((name) => `<span>${escapeHtml(name)}</span>`).join("")}
         </div>
         <div class="hero-metrics">
           <div><small>游玩时长</small><strong>${formatHours(game.playTimeMinutes)} h</strong></div>
@@ -392,8 +392,8 @@ function renderDetails() {
         </div>
       </div>
       <dl class="detail-meta">
-        <div><dt>原画</dt><dd>${escapeHtml((game.illustrators ?? []).join(" / ") || "未填写")}</dd></div>
-        <div><dt>个人目录</dt><dd>${escapeHtml((game.personalCollections ?? []).join(" / ") || "未设置")}</dd></div>
+        <div><dt>原画</dt><dd>${escapeHtml(arrayOf(game.illustrators).join(" / ") || "未填写")}</dd></div>
+        <div><dt>个人目录</dt><dd>${escapeHtml(arrayOf(game.personalCollections).join(" / ") || "未设置")}</dd></div>
         <div><dt>安装目录</dt><dd>${escapeHtml(game.installPath || "未填写")}</dd></div>
       </dl>
       <div class="detail-actions">
@@ -453,7 +453,7 @@ function renderGameCard(game) {
 }
 
 function renderCharacters(game) {
-  const characters = Array.isArray(game.characters) ? game.characters : [];
+  const characters = arrayOf(game.characters);
   if (!characters.length) return `<div class="empty-inline">还没有角色与 Cast 信息</div>`;
   return characters.map((character) => `
     <div class="cast-row">
@@ -634,9 +634,9 @@ function openGameDialog(game = null) {
   fields.thumbnailPath.value = game?.thumbnailPath ?? "";
   fields.progressStatus.value = game?.progressStatus ?? normalizeOldStatus(game?.status);
   fields.hasSister.value = HAS_SISTER_VALUES.includes(game?.hasSister) ? game.hasSister : "unknown";
-  fields.personalCollections.value = (game?.personalCollections ?? []).join(", ");
-  fields.illustrators.value = (game?.illustrators ?? []).join(", ");
-  fields.characters.value = stringifyCharacterLines(game?.characters ?? []);
+  fields.personalCollections.value = arrayOf(game?.personalCollections).join(", ");
+  fields.illustrators.value = arrayOf(game?.illustrators).join(", ");
+  fields.characters.value = stringifyCharacterLines(arrayOf(game?.characters));
   fields.playTimeMinutes.value = game?.playTimeMinutes ?? 0;
   fields.isFavorite.checked = form.isFavorite;
   els.dialog.showModal();
@@ -812,7 +812,7 @@ function renderImportCandidates() {
       <label>
         启动程序
         <select data-import-exe="${index}" ${candidate.isDuplicate ? "disabled" : ""}>
-          ${candidate.exeCandidates.map((exe) => `<option value="${escapeHtml(exe.path)}" ${exe.path === candidate.selectedExePath ? "selected" : ""}>${escapeHtml(exe.fileName)}</option>`).join("")}
+          ${arrayOf(candidate.exeCandidates).map((exe) => `<option value="${escapeHtml(exe.path)}" ${exe.path === candidate.selectedExePath ? "selected" : ""}>${escapeHtml(exe.fileName)}</option>`).join("")}
         </select>
       </label>
       <div class="vndb-match">
@@ -823,13 +823,13 @@ function renderImportCandidates() {
         <label>
           识别候选
           <select data-title-candidate="${index}" ${candidate.isDuplicate ? "disabled" : ""}>
-            ${(candidate.titleCandidates ?? [candidate.title]).map((name) => `<option value="${escapeHtml(name)}" ${candidate.vndbQuery === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}
+            ${arrayOf(candidate.titleCandidates).concat(candidate.titleCandidates?.length ? [] : [candidate.title]).map((name) => `<option value="${escapeHtml(name)}" ${candidate.vndbQuery === name ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}
           </select>
         </label>
         <button class="ghost" type="button" data-vndb-search="${index}" ${candidate.isDuplicate ? "disabled" : ""}>尝试搜索</button>
         <select data-vndb-select="${index}" ${candidate.isDuplicate ? "disabled" : ""}>
           <option value="">未匹配</option>
-          ${(candidate.vndbMatches ?? []).map((match) => `<option value="${escapeHtml(match.vndbId)}" ${candidate.selectedVndbId === match.vndbId ? "selected" : ""}>${escapeHtml(match.title)}${match.company ? ` / ${escapeHtml(match.company)}` : ""}${match.releaseDate ? ` / ${escapeHtml(match.releaseDate)}` : ""}</option>`).join("")}
+          ${arrayOf(candidate.vndbMatches).map((match) => `<option value="${escapeHtml(match.vndbId)}" ${candidate.selectedVndbId === match.vndbId ? "selected" : ""}>${escapeHtml(match.title)}${match.company ? ` / ${escapeHtml(match.company)}` : ""}${match.releaseDate ? ` / ${escapeHtml(match.releaseDate)}` : ""}</option>`).join("")}
         </select>
         <small class="match-status ${escapeHtml(candidate.matchStatus)}">${escapeHtml(matchStatusLabel(candidate))}</small>
       </div>
@@ -1115,8 +1115,13 @@ function sisterValue(label) {
 }
 
 function imageOrPlaceholder(game, path, className) {
-  if (!path) return `<div class="image-placeholder ${className}"><span>${escapeHtml((game.title || "葉").slice(0, 1))}</span></div>`;
-  return `<img src="${escapeHtml(fileUrl(path))}" alt="${escapeHtml(game.title)}" onerror="this.replaceWith(Object.assign(document.createElement('div'), { className: 'image-placeholder ${className}', innerHTML: '<span>${escapeHtml((game.title || "葉").slice(0, 1))}</span>' }))" />`;
+  const placeholder = imagePlaceholder(game, className);
+  if (!path) return placeholder;
+  return `<img src="${escapeHtml(fileUrl(path))}" alt="${escapeHtml(game.title)}" onerror="this.nextElementSibling.hidden=false;this.remove()" />${imagePlaceholder(game, className, true)}`;
+}
+
+function imagePlaceholder(game, className, hidden = false) {
+  return `<div class="image-placeholder ${escapeHtml(className)}" ${hidden ? "hidden" : ""}><span>${escapeHtml(firstCharacter(game.title || "葉"))}</span></div>`;
 }
 
 function thumbnailMarkup(game, path) {
@@ -1185,6 +1190,7 @@ function formatDate(value) {
 
 function fileUrl(path) {
   if (!path) return "";
+  path = String(path);
   if (/^https?:\/\//i.test(path) || /^file:\/\//i.test(path)) return path;
   return `file:///${path.replaceAll("\\", "/").replace(/^([A-Za-z]):/, "$1:")}`;
 }
@@ -1210,4 +1216,12 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+function arrayOf(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function firstCharacter(value) {
+  return String(value ?? "葉").slice(0, 1) || "葉";
 }

@@ -183,8 +183,8 @@ export function filterGames(catalog, filters = {}) {
         game.status,
         getProgressLabel(game.progressStatus),
         tagText,
-        ...(game.personalCollections ?? []),
-        ...(game.illustrators ?? []),
+        ...arrayOf(game.personalCollections),
+        ...arrayOf(game.illustrators),
         characterText
       ]
         .join(" ")
@@ -197,16 +197,16 @@ export function filterGames(catalog, filters = {}) {
 export function getNavigationGroups(catalog) {
   const games = activeGames(catalog);
   return {
-    companies: countBy(games.map((game) => game.company).filter(Boolean)),
-    years: countBy(games.map((game) => game.releaseYear).filter(Boolean)).sort((a, b) =>
+    companies: countBy(games.map((game) => clean(game.company)).filter(Boolean)),
+    years: countBy(games.map((game) => clean(game.releaseYear)).filter(Boolean)).sort((a, b) =>
       b.label.localeCompare(a.label)
     ),
-    tags: countBy(catalog.tags.flatMap((tag) => {
+    tags: countBy(arrayOf(catalog.tags).flatMap((tag) => {
       const activeIds = new Set(games.map((game) => game.id));
-      const count = catalog.gameTags.filter((link) => link.tagId === tag.id && activeIds.has(link.gameId)).length;
-      return Array.from({ length: count }, () => tag.name);
+      const count = arrayOf(catalog.gameTags).filter((link) => link.tagId === tag.id && activeIds.has(link.gameId)).length;
+      return Array.from({ length: count }, () => clean(tag.name)).filter(Boolean);
     })),
-    collections: countBy(games.flatMap((game) => game.personalCollections ?? [])),
+    collections: countBy(games.flatMap((game) => arrayOf(game.personalCollections))),
     progresses: PROGRESS_STATUSES.map((status) => ({
       label: getProgressLabel(status),
       value: status,
@@ -227,7 +227,8 @@ export function getStats(catalog) {
   const byStatus = Object.fromEntries(GAME_STATUSES.map((status) => [status, 0]));
   const games = activeGames(catalog);
   for (const game of games) {
-    byStatus[game.status] += 1;
+    const status = GAME_STATUSES.includes(game.status) ? game.status : legacyStatus(game.progressStatus);
+    byStatus[status] += 1;
   }
 
   return {
@@ -238,8 +239,8 @@ export function getStats(catalog) {
 }
 
 export function getGameTags(catalog, gameId) {
-  const tagIds = catalog.gameTags.filter((link) => link.gameId === gameId).map((link) => link.tagId);
-  return catalog.tags.filter((tag) => tagIds.includes(tag.id)).map((tag) => tag.name);
+  const tagIds = arrayOf(catalog.gameTags).filter((link) => link.gameId === gameId).map((link) => link.tagId);
+  return arrayOf(catalog.tags).filter((tag) => tagIds.includes(tag.id)).map((tag) => clean(tag.name)).filter(Boolean);
 }
 
 export function getDisplayImages(game = {}) {
@@ -271,7 +272,7 @@ function matchesKind(catalog, game, filters) {
   if (filters.kind === "year") return game.releaseYear === filters.value;
   if (filters.kind === "status") return game.status === filters.value;
   if (filters.kind === "progress") return normalizeProgressStatus(game.progressStatus ?? game.status) === normalizeProgressStatus(filters.value);
-  if (filters.kind === "collection") return (game.personalCollections ?? []).includes(filters.value);
+  if (filters.kind === "collection") return arrayOf(game.personalCollections).includes(filters.value);
   if (filters.kind === "sister") return (game.hasSister ?? "unknown") === filters.value;
   if (filters.kind === "tag") return getGameTags(catalog, game.id).includes(filters.value);
   return true;
@@ -280,7 +281,7 @@ function matchesKind(catalog, game, filters) {
 function sortGames(a, b) {
   if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1;
   if (a.isFavorite && b.isFavorite) return a.favoriteOrder - b.favoriteOrder;
-  return b.updatedAt.localeCompare(a.updatedAt);
+  return clean(b.updatedAt).localeCompare(clean(a.updatedAt));
 }
 
 function getOrCreateTag(catalog, name) {
@@ -373,7 +374,7 @@ function joinUnique(current, next) {
 }
 
 function uniqueNames(values) {
-  return [...new Set(values.map(clean).filter(Boolean))];
+  return [...new Set(arrayOf(values).map(clean).filter(Boolean))];
 }
 
 function countBy(values) {
@@ -456,11 +457,15 @@ function normalizeGameRecord(input = {}) {
 }
 
 function activeGames(catalog) {
-  return (catalog.games ?? []).filter((game) => !game.isDeleted);
+  return arrayOf(catalog.games).filter((game) => game && typeof game === "object" && !game.isDeleted);
 }
 
 function clean(value) {
   return String(value ?? "").trim();
+}
+
+function arrayOf(value) {
+  return Array.isArray(value) ? value : [];
 }
 
 function createId(prefix) {
