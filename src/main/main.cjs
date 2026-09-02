@@ -74,6 +74,16 @@ async function settlePlaySession(gameId, endedAt = new Date()) {
   return { minutes: result.minutes };
 }
 
+function describeLaunchError(error) {
+  if (error?.code === "EACCES") {
+    return "启动失败：系统拒绝访问该启动程序。请检查文件权限、杀毒软件拦截，或在编辑里重新选择真正的游戏启动 exe。";
+  }
+  if (error?.code === "ENOENT") {
+    return "启动失败：启动程序不存在，请在编辑里重新选择路径。";
+  }
+  return `启动失败：${error?.message ?? "未知错误"}`;
+}
+
 app.whenReady().then(async () => {
   await createWindow();
 
@@ -170,20 +180,36 @@ ipcMain.handle("catalog:launch", async (_event, gameId) => {
       cwd: existsSync(game.installPath) ? game.installPath : dirname(game.executablePath),
       stdio: "ignore"
     });
-    runningSessions.set(game.id, {
-      gameId: game.id,
-      pid: child.pid,
-      executablePath: game.executablePath,
-      startedAt
-    });
-    child.once("exit", () => {
-      settlePlaySession(game.id).catch((error) => {
-        console.error("Failed to settle play session", error);
+
+    return await new Promise((resolve) => {
+      let didResolve = false;
+      child.once("error", (error) => {
+        if (didResolve) {
+          console.error("Game process emitted an error after launch", error);
+          return;
+        }
+        didResolve = true;
+        runningSessions.delete(game.id);
+        resolve({ ok: false, message: describeLaunchError(error) });
+      });
+      child.once("spawn", () => {
+        didResolve = true;
+        runningSessions.set(game.id, {
+          gameId: game.id,
+          pid: child.pid,
+          executablePath: game.executablePath,
+          startedAt
+        });
+        child.once("exit", () => {
+          settlePlaySession(game.id).catch((error) => {
+            console.error("Failed to settle play session", error);
+          });
+        });
+        resolve({ ok: true, tracking: true, startedAt, message: "游戏已启动并开始记录。" });
       });
     });
-    return { ok: true, tracking: true, startedAt, message: "游戏已启动并开始记录。" };
   } catch (error) {
-    return { ok: false, message: `启动失败：${error.message}` };
+    return { ok: false, message: describeLaunchError(error) };
   }
 });
 
